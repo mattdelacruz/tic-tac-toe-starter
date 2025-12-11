@@ -3,7 +3,7 @@ import os
 import argparse
 
 class tic_tac_toe:
-    def __init__(self, size=3):
+    def __init__(self, size=3, difficulty="medium"):
         self.size = size
         self.playing_board = self.create_board(" ")
         self.moves_count = 0
@@ -13,6 +13,7 @@ class tic_tac_toe:
         self.anti_diag_sum = 0
         max_num = size * size
         self.cell_width = len(str(max_num)) # Calculate the cell width based on the length of the largest possible number
+        self.difficulty = difficulty
 
     def clear_screen(self):
         os.system('cls' if os.name == 'nt' else 'clear')
@@ -94,7 +95,42 @@ class tic_tac_toe:
             print("It's a draw!")
             exit()
 
-    def adversary_play(self):
+    def adversary_blocking_move(self, position):
+        # Adversary would check if the player is about to win and block them
+        if self.row_sums[position[0]] == self.size - 1:
+            # Block the row
+            for col in range(self.size):
+                if self.playing_board[position[0]][col] == " ":
+                    self.make_move((position[0], col), additive=-1, icon="O")
+                    return True
+        if self.difficulty == "hard" or self.difficulty == "hell":
+            if self.col_sums[position[1]] == self.size - 1:
+                # Block the column
+                for row in range(self.size):
+                    if self.playing_board[row][position[1]] == " ":
+                        self.make_move((row, position[1]), additive=-1, icon="O")
+                        return True
+        if self.difficulty == "hell":
+            if position[0] == position[1] and self.diag_sum == self.size - 1:
+                # Block the main diagonal
+                for i in range(self.size):
+                    if self.playing_board[i][i] == " ":
+                        self.make_move((i, i), additive=-1, icon="O")
+                        return True
+            if position[0] + position[1] == self.size - 1 and self.anti_diag_sum == self.size - 1:
+                # Block the anti diagonal
+                for i in range(self.size):
+                    j = self.size - 1 - i
+                    if self.playing_board[i][j] == " ":
+                        self.make_move((i, j), additive=-1, icon="O")
+                        return True
+        return False
+    
+    def adversary_play(self, position):
+        if self.difficulty in ["medium", "hard", "hell"]:
+            if self.adversary_blocking_move(position):
+                return
+        # Easy difficulty, no blocking, just a random move
         while True:
             row = random.randrange(self.size)
             col = random.randrange(self.size)
@@ -114,18 +150,20 @@ class tic_tac_toe:
                     continue
                 position = self.number_to_position(num)
                 self.make_move(position, additive=1, icon="X")
-                self.adversary_play()
+                self.adversary_play(position)
             except ValueError as e:
                 if "invalid literal" in str(e):
                     print("Please enter a valid integer!")
                 else:
                     print(e)
             except Exception:
+                print(e)
                 print("Invalid input! Use a single number shown on the board.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--size", type=int, default=3, help="Size of the Tic Tac Toe board (default: 3)")
+    parser.add_argument("--difficulty", type=str, choices=["easy", "medium", "hard", "hell"], default="medium", help="Difficulty level of the adversary (default: medium)")
     args = parser.parse_args()
-    game = tic_tac_toe(size=args.size)
+    game = tic_tac_toe(size=args.size, difficulty=args.difficulty)
     game.play()
