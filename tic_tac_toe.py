@@ -1,5 +1,5 @@
 import random
-
+import os
 
 class tic_tac_toe:
     def __init__(self, size=3):
@@ -8,13 +8,17 @@ class tic_tac_toe:
         self.moves_count = 0
         self.row_sums = [0] * self.size
         self.col_sums = [0] * self.size
-        self.diag_sum = 0  # Main diagonal (i == j)
-        self.anti_diag_sum = 0  # Anti-diagonal (i + j == size - 1)
+        self.diag_sum = 0
+        self.anti_diag_sum = 0
+
+    def clear_screen(self):
+        os.system('cls' if os.name == 'nt' else 'clear')
 
     def create_board(self, holder):
         return [[holder for _ in range(self.size)] for _ in range(self.size)]
 
     def print_board(self, board):
+        self.clear_screen()
         if not board or not board[0]:
             print("Empty board.")
             return
@@ -23,13 +27,27 @@ class tic_tac_toe:
             print("+" + ("-" * 3 + "+") * self.size)
 
         print_horizontal_border()
-        for row in board:
-            print(
-                "| "
-                + " | ".join(str(cell) if cell != " " else " " for cell in row)
-                + " |"
-            )
+        for i, row in enumerate(board):
+            display_row = []
+            for j, cell in enumerate(row):
+                if cell == " ":
+                    num = i * self.size + j + 1
+                    display_row.append(str(num))
+                else:
+                    display_row.append(cell)
+            print("| " + " | ".join(display_row) + " |")
             print_horizontal_border()
+
+    def number_to_position(self, num):
+        if not (1 <= num <= self.size * self.size):
+            raise ValueError("Invalid number!")
+        row = (num - 1) // self.size
+        col = (num - 1) % self.size
+        return row, col
+
+    def is_position_empty(self, num):
+        row, col = self.number_to_position(num)
+        return self.playing_board[row][col] == " "
 
     def update_board(self, position, icon):
         x, y = position
@@ -60,14 +78,7 @@ class tic_tac_toe:
         if x + y == self.size - 1 and self.anti_diag_sum == win_value:
             return True
         return False
-
-    def adversary_play(self):
-        while True:
-            position = [random.randrange(self.size), random.randrange(self.size)]
-            if self.playing_board[position[0]][position[1]] == " ":
-                self.make_move(position, additive=-1, icon="O")
-                return
-
+    
     def make_move(self, position, additive, icon):
         self.update_board(position, icon)
         self.update_line_sums(position, additive)
@@ -80,27 +91,34 @@ class tic_tac_toe:
             print("It's a draw!")
             exit()
 
+    def adversary_play(self):
+        while True:
+            row = random.randrange(self.size)
+            col = random.randrange(self.size)
+            if self.playing_board[row][col] == " ":
+                self.make_move((row, col), additive=-1, icon="O")
+                return
+
     def play(self):
+        self.clear_screen()
         self.print_board(self.playing_board)
         while True:
             try:
-                user_input = input("Pick a position separated by a space, row column: ")
-                position = list(map(int, user_input.split()))
-                if len(position) != 2:
-                    print("Exactly two numbers required!")
+                user_input = input(f"Pick a number (1-{self.size*self.size}): ")
+                num = int(user_input.strip())
+                if not self.is_position_empty(num):
+                    print("That position is already taken!")
                     continue
-                x, y = position
-                if x < 0 or x >= self.size or y < 0 or y >= self.size:
-                    print(f"Position must be between 0 and {self.size - 1}!")
-                    continue
-                if self.playing_board[x][y] != " ":
-                    print("Position occupied!")
-                    continue
+                position = self.number_to_position(num)
                 self.make_move(position, additive=1, icon="X")
                 self.adversary_play()
-            except ValueError:
-                print("Invalid input, use integers separated by space!")
-
+            except ValueError as e:
+                if "invalid literal" in str(e):
+                    print("Please enter a valid integer!")
+                else:
+                    print(e)
+            except Exception:
+                print("Invalid input! Use a single number shown on the board.")
 
 if __name__ == "__main__":
     game = tic_tac_toe(size=3)
