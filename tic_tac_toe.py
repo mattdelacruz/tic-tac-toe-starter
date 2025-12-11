@@ -1,5 +1,6 @@
 import random
 import os
+import argparse
 
 class tic_tac_toe:
     def __init__(self, size=3):
@@ -10,6 +11,8 @@ class tic_tac_toe:
         self.col_sums = [0] * self.size
         self.diag_sum = 0
         self.anti_diag_sum = 0
+        max_num = size * size
+        self.cell_width = len(str(max_num)) # Calculate the cell width based on the length of the largest possible number
 
     def clear_screen(self):
         os.system('cls' if os.name == 'nt' else 'clear')
@@ -19,24 +22,24 @@ class tic_tac_toe:
 
     def print_board(self, board):
         self.clear_screen()
+
         if not board or not board[0]:
             print("Empty board.")
             return
 
-        def print_horizontal_border():
-            print("+" + ("-" * 3 + "+") * self.size)
+        horizontal_border = "+" + ("-" * (self.cell_width + 1) + "+") * self.size
 
-        print_horizontal_border()
+        print(horizontal_border)
         for i, row in enumerate(board):
             display_row = []
             for j, cell in enumerate(row):
                 if cell == " ":
                     num = i * self.size + j + 1
-                    display_row.append(str(num))
+                    display_row.append(f"{num:^{self.cell_width}}")
                 else:
-                    display_row.append(cell)
-            print("| " + " | ".join(display_row) + " |")
-            print_horizontal_border()
+                    display_row.append(f"{cell:^{self.cell_width}}")
+            print("|" + " |".join(display_row) + " |")
+            print(horizontal_border)
 
     def number_to_position(self, num):
         if not (1 <= num <= self.size * self.size):
@@ -121,5 +124,8 @@ class tic_tac_toe:
                 print("Invalid input! Use a single number shown on the board.")
 
 if __name__ == "__main__":
-    game = tic_tac_toe(size=3)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--size", type=int, default=3, help="Size of the Tic Tac Toe board (default: 3)")
+    args = parser.parse_args()
+    game = tic_tac_toe(size=args.size)
     game.play()
