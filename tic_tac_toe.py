@@ -157,7 +157,6 @@ class tic_tac_toe:
                 else:
                     print(e)
             except Exception:
-                print(e)
                 print("Invalid input! Use a single number shown on the board.")
 
 if __name__ == "__main__":
